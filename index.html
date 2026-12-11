@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#176b58">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="La mia dieta">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>La mia dieta</title>
+<style>
+:root{color-scheme:light;--green:#176b58;--green-bg:#e8f4ef;--red:#a33b32;--red-bg:#fff0ed;--ink:#17231f;--muted:#64736d;--line:#dce5e0;--paper:#f5f8f6;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+header{background:var(--green);color:white;padding:calc(18px + env(safe-area-inset-top)) 18px 20px}
+header h1{font-size:23px;margin:0 0 4px}header p{margin:0;color:#e3f1ec;font-size:14px}
+main{max-width:760px;margin:auto;padding:16px 14px calc(34px + env(safe-area-inset-bottom))}
+.card{background:var(--white);border:1px solid var(--line);border-radius:17px;padding:15px;margin-bottom:13px;box-shadow:0 2px 8px #18382a08}
+h2{font-size:17px;margin:0 0 11px}.meal-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+button,.tab{font:inherit;cursor:pointer}.tab{border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 5px;color:var(--ink);font-weight:650}
+.tab.active{background:var(--green);border-color:var(--green);color:white}
+.tools{display:flex;gap:8px;align-items:center;margin-top:12px}
+input[type=search]{width:100%;border:1px solid var(--line);border-radius:11px;padding:12px;font:inherit;background:#fff;min-width:0}
+select{border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;background:white}
+.filters{display:flex;gap:7px;flex-wrap:wrap;margin:11px 0}
+.pill{border:1px solid var(--line);border-radius:99px;background:white;padding:7px 11px;font-size:13px}
+.pill.active{background:var(--green-bg);border-color:#a9d0c0;color:var(--green);font-weight:650}
+.group{margin-top:14px}.group h3{font-size:14px;margin:0 0 7px;display:flex;justify-content:space-between;align-items:center}
+.group h3 small{font-weight:500;color:var(--muted)}
+.food{display:flex;gap:10px;align-items:center;padding:10px 8px;border-top:1px solid #edf1ee;min-height:43px}
+.food input{width:19px;height:19px;accent-color:var(--green);flex:none}.food span{flex:1}
+.tag{font-size:11px;border-radius:6px;padding:3px 6px;font-weight:650;white-space:nowrap}
+.tag.prefer{background:var(--green-bg);color:var(--green)}.tag.limit{background:var(--red-bg);color:var(--red)}
+.status{border-radius:12px;padding:12px 13px;font-size:14px}
+.status.ok{background:var(--green-bg);color:#155a48}.status.warn{background:var(--red-bg);color:#842b25}
+.status strong{display:block;margin-bottom:3px}
+.selected-list{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px}
+.chip{background:#f0f3f1;border:1px solid var(--line);border-radius:99px;padding:5px 9px;font-size:12px}
+.action{border:1px solid var(--line);background:#fff;border-radius:10px;padding:9px 12px;font-weight:600;color:var(--ink)}
+.action.danger{color:var(--red)}.muted{color:var(--muted);font-size:13px}
+.empty{padding:18px 8px;text-align:center;color:var(--muted)}
+footer{color:var(--muted);font-size:12px;text-align:center;padding:8px 12px}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<header><h1>La mia dieta</h1><p>Seleziona gli alimenti del pasto e controlla le categorie da limitare.</p></header>
+<main>
+<section class="card">
+<h2>Il pasto che stai preparando</h2>
+<div class="meal-tabs" role="group" aria-label="Seleziona pasto">
+<button class="tab active" data-meal="Colazione">Colazione</button>
+<button class="tab" data-meal="Pranzo">Pranzo</button>
+<button class="tab" data-meal="Cena">Cena</button>
+</div>
+<p class="muted">Ogni pasto ha una selezione indipendente. Gli alimenti scelti a pranzo non incidono sul controllo della cena.</p>
+</section>
+<section class="card">
+<h2>Alimenti</h2>
+<input id="search" type="search" placeholder="Cerca un alimento…" autocomplete="off">
+<div class="filters" id="filters"></div>
+<div id="foods"></div>
+</section>
+<section class="card">
+<h2>Controllo del pasto</h2>
+<div id="status" class="status ok"><strong>Nessuna categoria ripetuta</strong>Puoi continuare a comporre il pasto.</div>
+<div id="selected" class="selected-list"></div>
+<div class="tools" style="justify-content:space-between">
+<span class="muted" id="count">0 alimenti selezionati</span>
+<button class="action danger" id="clear">Azzera questo pasto</button>
+</div>
+</section>
+<section class="card">
+<h2>Come leggere le indicazioni</h2>
+<p class="muted"><span class="tag prefer">Da preferire</span> Gli alimenti di questa lista non generano avvisi.</p>
+<p class="muted"><span class="tag limit">Da evitare / limitare</span> L'app segnala quando nello stesso pasto selezioni più di un alimento di questa lista appartenente alla medesima categoria.</p>
+<p class="muted">L'app riproduce l'elenco fornito: non valuta porzioni, preparazione o indicazioni cliniche. Segui sempre le istruzioni del professionista che ti segue.</p>
+</section>
+<footer>Le selezioni vengono salvate su questo dispositivo. Non vengono inviate a un server.</footer>
+</main>
+<script>
+const data = [
+{name:"Cereali e legumi",prefer:["Riso","Polenta","Avena","Quinoa","Tapioca","Miglio","Amaranto","Grano saraceno","Pane e cereali senza glutine","Piselli"],limit:["Pane e prodotti da forno","Biscotti","Grano","Kamut","Segale","Cous cous","Semolino","Muesli","Ceci","Fagioli","Lenticchie","Fagioli di soia"]},
+{name:"Latte e derivati",prefer:["Latte e derivati senza lattosio","Bevande vegetali","Yogurt di soia","Yogurt greco","Sorbetti alla frutta","Formaggi a pasta dura stagionati"],limit:["Latte di mucca e capra","Yogurt con lattosio","Formaggi freschi","Gelati","Panna"]},
+{name:"Frutta secca",prefer:["Mandorle","Nocciole","Noci","Pinoli"],limit:["Pistacchi","Anacardi"]},
+{name:"Verdura",prefer:["Carote","Zucca","Sedano","Lattuga","Spinaci","Patate","Pomodori","Zucchine","Melanzane","Olive","Peperoncino","Erbe aromatiche"],limit:["Asparagi","Cavolfiore","Aglio","Cipolla","Funghi","Mais","Scalogno","Porro","Cicoria","Finocchio","Carciofi","Broccoli","Ravanelli","Peperoni","Rape"]},
+{name:"Frutta",prefer:["Banana","Mirtillo","Fragole","Uva","Lamponi","Melone","Kiwi","Pompelmo","Arance","Limoni","Ananas"],limit:["Mela","Pera","Anguria","Mango","Albicocca","Avocado","Ciliegie","Pesche","Prugne","Kaki"]},
+{name:"Dolcificanti",prefer:["Zucchero di canna","Sciroppo d'acero","Dolcificanti senza polioli"],limit:["Agave","Miele","Fruttosio","Xilitolo","Maltitolo","Mannitolo","Sorbitolo"]}
+];
+const meals=["Colazione","Pranzo","Cena"];
+let meal="Colazione", category="Tutte", filter="Tutti";
+let state={Colazione:[],Pranzo:[],Cena:[]};
+try{const saved=JSON.parse(localStorage.getItem("dieta-povera-fibre-v1"));if(saved&&typeof saved==="object")for(const m of meals)if(Array.isArray(saved[m]))state[m]=saved[m];}catch(e){}
+const $=id=>document.getElementById(id);
+function save(){try{localStorage.setItem("dieta-povera-fibre-v1",JSON.stringify(state));}catch(e){}}
+function selected(){return state[meal]}
+function renderFilters(){
+ $("filters").innerHTML="";
+ ["Tutte",...data.map(x=>x.name)].forEach(n=>{const b=document.createElement("button");b.className="pill"+(category===n?" active":"");b.textContent=n;b.onclick=()=>{category=n;render()};$("filters").append(b)});
+ ["Tutti","Da preferire","Da limitare"].forEach(x=>{const b=document.createElement("button");b.className="pill"+(filter===x?" active":"");b.textContent=x;b.onclick=()=>{filter=x;render()};$("filters").append(b)});
+}
+function renderFoods(){
+ const q=$("search").value.trim().toLocaleLowerCase("it");
+ const list=data.filter(c=>category==="Tutte"||c.name===category);
+ $("foods").innerHTML="";
+ let found=0;
+ list.forEach(c=>{
+  const foods=[...c.prefer.map(name=>({name,type:"prefer"})),...c.limit.map(name=>({name,type:"limit"}))].filter(f=>(filter==="Tutti"||filter===(f.type==="prefer"?"Da preferire":"Da limitare"))&&f.name.toLocaleLowerCase("it").includes(q));
+  if(!foods.length)return;found+=foods.length;
+  const section=document.createElement("div");section.className="group";
+  const h=document.createElement("h3");h.textContent=c.name;const small=document.createElement("small");small.textContent=foods.length+" alimenti";h.append(small);section.append(h);
+  foods.forEach(f=>{
+   const label=document.createElement("label");label.className="food";
+   const cb=document.createElement("input");cb.type="checkbox";cb.checked=selected().includes(f.name);cb.onchange=()=>{state[meal]=cb.checked?[...selected(),f.name]:selected().filter(x=>x!==f.name);save();render()};
+   const name=document.createElement("span");name.textContent=f.name;
+   const tag=document.createElement("small");tag.className="tag "+f.type;tag.textContent=f.type==="prefer"?"Preferire":"Limitare";
+   label.append(cb,name,tag);section.append(label);
+  });
+  $("foods").append(section);
+ });
+ if(!found)$("foods").innerHTML='<div class="empty">Nessun alimento trovato.</div>';
+}
+function renderStatus(){
+ const chosen=selected(), repeats=[];
+ data.forEach(c=>{const matches=c.limit.filter(x=>chosen.includes(x));if(matches.length>1)repeats.push({category:c.name,foods:matches})});
+ const box=$("status");box.className="status "+(repeats.length?"warn":"ok");
+ if(repeats.length){box.innerHTML="<strong>Attenzione: categorie ripetute</strong>"+repeats.map(x=>x.category+": "+x.foods.join(", ")).join("<br>");}
+ else box.innerHTML="<strong>Nessuna categoria ripetuta</strong>Non risultano due alimenti da limitare della stessa categoria in questo pasto.";
+ $("selected").innerHTML="";
+ chosen.forEach(x=>{const chip=document.createElement("span");chip.className="chip";chip.textContent=x;$("selected").append(chip)});
+ $("count").textContent=chosen.length+" aliment"+(chosen.length===1?"o":"i")+" selezionat"+(chosen.length===1?"o":"i");
+}
+function render(){
+ document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.meal===meal));
+ renderFilters();renderFoods();renderStatus();
+}
+document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>{meal=b.dataset.meal;render()});
+$("search").addEventListener("input",renderFoods);
+["Tutti","Da preferire","Da limitare"].forEach(x=>{const b=document.createElement("button");b.className="pill"+(filter===x?" active":"");b.textContent=x;b.onclick=()=>{filter=x;document.querySelectorAll("#filters .pill").forEach(y=>y.classList.remove("active"));render()};$("filters").append(b)});
+$("clear").onclick=()=>{if(confirm("Vuoi cancellare gli alimenti selezionati per "+meal.toLowerCase()+"?")){state[meal]=[];save();render()}};
+render();
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+</script>
+</body></html>
